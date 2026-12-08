@@ -1,12 +1,31 @@
 <script lang="ts">
-  import { app } from '../app/state.svelte';
+  import { BEST_NAMES, formatBest, type BestMetric } from '../core';
+  import { app, TRAINING_ID } from '../app/state.svelte';
   import { fmtTime } from '../ui/format';
   import Insights from './Insights.svelte';
   import Spark from './Spark.svelte';
 
   let next = $state<HTMLButtonElement>();
   const r = $derived(app.result);
-  const badges = $derived(r ? [...(r.perfect ? ['Fehlerfrei'] : []), ...(r.newBest ? ['Neuer Bestwert'] : [])] : []);
+  const inBook = $derived(app.book.id === TRAINING_ID ? 'im Training' : 'in diesem Buch');
+  const badges = $derived.by(() => {
+    if (!r) return [];
+    const out = r.perfect ? ['Fehlerfrei'] : [];
+    if (r.bests.some((b) => b.scope === 'all')) out.push('Neuer Bestwert');
+    else if (r.bests.length) out.push(`Bestwert ${inBook}`);
+    return out;
+  });
+  /** Kennzahlen mit neuem Bestwert: Die Kachel wird hervorgehoben */
+  const best = $derived(new Set<BestMetric>(r?.bests.map((b) => b.metric)));
+  const bestText = $derived(
+    r?.bests
+      .map(
+        (b) =>
+          `${b.metric === 'wpm' ? '' : BEST_NAMES[b.metric] + ' '}${formatBest(b.metric, b.value)}` +
+          `${b.scope === 'book' ? ' ' + inBook : ''} (vorher ${formatBest(b.metric, b.prev)})`,
+      )
+      .join(' · ') ?? '',
+  );
 
   $effect(() => {
     if (r) next?.focus();
@@ -35,13 +54,18 @@
         </div>
       {/if}
       <div class="big">
-        <div><b>{Math.round(st.wpm)}</b><span>WPM netto</span></div>
-        <div><b>{(st.accuracy * 100).toFixed(1).replace('.', ',')} %</b><span>Genauigkeit</span></div>
-        <div>
+        <div class:best={best.has('wpm')}><b>{Math.round(st.wpm)}</b><span>WPM netto</span></div>
+        <div class:best={best.has('accuracy')}>
+          <b>{(st.accuracy * 100).toFixed(1).replace('.', ',')} %</b><span>Genauigkeit</span>
+        </div>
+        <div class:best={best.has('consistency')}>
           <b>{st.consistency === null ? '–' : Math.round(st.consistency) + ' %'}</b><span>Gleichmäßigkeit</span>
         </div>
         <div><b>{fmtTime(st.durationMs)}</b><span>Zeit</span></div>
       </div>
+      {#if bestText}<p class="bests" id="resBests">
+          {r.bests.length === 1 ? 'Bestwert' : 'Bestwerte'}: {bestText}
+        </p>{/if}
       <div class="small">
         {`Brutto ${Math.round(st.raw)} WPM · ${st.errors} Fehler · ${st.backspaces} Korrekturen · ` +
           `längste fehlerfreie Serie ${st.bestStreak} · ${Math.round(st.wpm * 5)} Zeichen/min`}

@@ -254,3 +254,58 @@ test('Fokus-Modus: nur der Text bleibt, Tippen läuft weiter, Zustand wird gespe
   await expect(page.locator('#focusExit')).toHaveCount(0);
   await expect(page.locator('#inp')).toBeFocused();
 });
+
+test('Neuer Bestwert nach drei früheren Abschnitten, Bestwerte im Profil', async ({ page }) => {
+  const day = Date.now() - 2 * 86_400_000;
+  const slow = (i: number) => ({
+    id: `alt-${i}`,
+    date: day + i * 60_000,
+    bookId: 'demo',
+    bookTitle: 'Demo',
+    section: i,
+    strict: true,
+    stats: {
+      wpm: 5,
+      raw: 6,
+      accuracy: 0.5,
+      errors: 50,
+      consistency: 10,
+      durationMs: 60_000,
+      chars: 200,
+      bestStreak: 5,
+    },
+  });
+  const backup = {
+    app: 'typenhebel',
+    schema: 2,
+    exported: '',
+    profile: { version: 1, sessions: 3, n: 0, ch: {}, bg: {}, cf: {}, cat: {} },
+    sessions: [0, 1, 2].map(slow),
+    progress: [],
+  };
+  await page.locator('#profBtn').click();
+  await page.getByRole('tab', { name: 'Sichern' }).click();
+  await page
+    .locator('#profFile')
+    .setInputFiles({ name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.locator('#profMsg')).toHaveText('3 Abschnitte übernommen.');
+  await page.keyboard.press('Escape');
+
+  const text = await sectionText(page);
+  await page.keyboard.type(asTyped(text));
+  await expect(page.locator('#resultVeil')).toBeVisible();
+  await expect(page.locator('.badge', { hasText: 'Neuer Bestwert' })).toBeVisible();
+  await expect(page.locator('#resBests')).toHaveText(
+    /^Bestwerte: \d+ WPM \(vorher 5 WPM\) · Genauigkeit 100,0 % \(vorher 50,0 %\) · /,
+  );
+  await expect(page.locator('.big .best')).toHaveCount(3);
+  await page.keyboard.press('Enter');
+
+  await page.locator('#profBtn').click();
+  await page.getByRole('tab', { name: 'Überblick' }).click();
+  await expect(page.locator('#profBests')).toContainText('Insgesamt');
+  // Alle Bestwerte stammen aus diesem Buch: keine doppelte Buchspalte
+  await expect(page.locator('#profBests thead th')).toHaveCount(2);
+  await expect(page.locator('#profBests tbody tr').first()).toContainText('WPM netto');
+  await expect(page.locator('#profBests tbody tr').nth(1)).toContainText('100,0 %');
+});

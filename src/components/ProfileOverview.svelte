@@ -3,6 +3,7 @@
   import { hint, type Analysis } from '../core';
   import { app } from '../app/state.svelte';
   import { f1, showCh } from '../ui/format';
+  import Bests from './Bests.svelte';
   import Progress from './Progress.svelte';
 
   let { a, goto }: { a: Analysis | null; goto: (tab: 'keys' | 'backup') => void } = $props();
@@ -42,6 +43,7 @@
     Durchschnitt der letzten {recent.length}
     {recent.length === 1 ? 'Abschnitts' : 'Abschnitte'}.
   </p>
+  <Bests />
   <Progress />
   {#if tip}<div class="tip">{tip}</div>{/if}
   {#if top.length}

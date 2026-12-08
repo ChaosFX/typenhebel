@@ -117,3 +117,20 @@ export {
   type ProgressOptions,
   type ProgressReport,
 } from './progress';
+export {
+  BEST_DEFAULTS,
+  BEST_METRICS,
+  BEST_NAMES,
+  bestsOf,
+  eligible,
+  formatBest,
+  metricValue,
+  newBests,
+  shown,
+  type BestEntry,
+  type BestMetric,
+  type BestOptions,
+  type Bests,
+  type BestSession,
+  type NewBest,
+} from './bests';
