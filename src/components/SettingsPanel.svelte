@@ -1,6 +1,6 @@
 <script lang="ts">
   // Einstellungs-Panel unter der Werkzeugleiste (Phase 4): nicht modal, schließt mit Esc, Klick daneben oder dem Knopf.
-  import { isUnlocked, unlockMilestone } from '../core';
+  import { DAILY_GOALS, isUnlocked, unlockMilestone } from '../core';
   import { app, TEXT_SCALE, type Machine, type Settings } from '../app/state.svelte';
 
   let { anchor }: { anchor: HTMLElement | undefined } = $props();
@@ -31,12 +31,14 @@
     [true, 'zeigen'],
     [false, 'aus'],
   ];
+  const GOALS: Choice<'dailyGoal'> = DAILY_GOALS.map((g) => [g, g ? `${g} Min` : 'aus']);
   const groups = [
     { key: 'theme', legend: 'Farbe', choices: THEMES },
     { key: 'textSize', legend: 'Textgröße', choices: SIZES },
     { key: 'caret', legend: 'Cursor', choices: CARETS },
     { key: 'keyboard', legend: 'Tastatur', choices: KEYBOARDS },
     { key: 'spaces', legend: 'Leerzeichen', choices: SPACES },
+    { key: 'dailyGoal', legend: 'Tagesziel', choices: GOALS },
   ] as const;
 
   function set<K extends keyof Settings>(key: K, value: Settings[K]): void {

@@ -14,7 +14,7 @@
     `${d.sessions} ${d.sessions === 1 ? 'Abschnitt' : 'Abschnitte'}`;
 </script>
 
-<h3 class="deep-h first">
+<h3 class="deep-h">
   Tempo je Tag{#if days.length > 1}{' '}<span class="note">· Median WPM, letzte {days.length} Übungstage</span>{/if}
 </h3>
 {#if days.length > 1}

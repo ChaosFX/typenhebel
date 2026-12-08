@@ -10,6 +10,7 @@
   import Insights from './Insights.svelte';
   import ProfileOverview from './ProfileOverview.svelte';
   import RhythmStats from './RhythmStats.svelte';
+  import PracticeCalendar from './PracticeCalendar.svelte';
   import TrendStats from './TrendStats.svelte';
   import Modal from './Modal.svelte';
   import type { ProfileTab } from '../app/state.svelte';
@@ -159,6 +160,7 @@
         {/if}
         {#if app.sessions.length}<RhythmStats sessions={app.sessions} />{/if}
       {:else if tab === 'history'}
+        <PracticeCalendar />
         <TrendStats sessions={app.sessions} />
         <h3 class="deep-h">Letzte Abschnitte</h3>
         {#if last.length}

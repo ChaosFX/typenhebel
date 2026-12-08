@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BEST_NAMES, formatBest, UNLOCKS, type BestMetric, type UnlockId } from '../core';
+  import { BEST_NAMES, formatBest, minutes, UNLOCKS, type BestMetric, type UnlockId } from '../core';
   import { app, TRAINING_ID } from '../app/state.svelte';
   import { fmtTime } from '../ui/format';
   import Insights from './Insights.svelte';
@@ -14,6 +14,7 @@
     if (r.bests.some((b) => b.scope === 'all')) out.push('Neuer Bestwert');
     else if (r.bests.length) out.push(`Bestwert ${inBook}`);
     if (r.milestones.length) out.push('Meilenstein');
+    if (r.goal) out.push('Tagesziel erreicht');
     return out;
   });
   /** Kennzahlen mit neuem Bestwert: Die Kachel wird hervorgehoben */
@@ -27,6 +28,17 @@
       )
       .join(' · ') ?? '',
   );
+
+  /** „Heute 16 von 15 Minuten · 5 Tage in Folge“ */
+  const dayLine = $derived.by(() => {
+    if (!r) return '';
+    const goal = app.settings.dailyGoal;
+    const parts = [
+      goal > 0 ? `Heute ${minutes(app.todayMs)} von ${goal} Minuten` : `Heute ${minutes(app.todayMs)} Minuten geübt`,
+    ];
+    if (app.streak.current > 1) parts.push(`${app.streak.current} Tage in Folge`);
+    return parts.join(' · ');
+  });
 
   const unlocks = $derived(r?.milestones.flatMap((x) => (x.unlock ? [UNLOCKS[x.unlock]] : [])) ?? []);
   /** Freischaltung eingeschaltet (nur für diese Karte) */
@@ -94,6 +106,7 @@
           {/if}
         </p>
       {/each}
+      <p class="dayline" id="resDay">{dayLine}</p>
       <div class="small">
         {`Brutto ${Math.round(st.raw)} WPM · ${st.errors} Fehler · ${st.backspaces} Korrekturen · ` +
           `längste fehlerfreie Serie ${st.bestStreak} · ${Math.round(st.wpm * 5)} Zeichen/min`}

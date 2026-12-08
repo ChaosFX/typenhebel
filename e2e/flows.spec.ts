@@ -365,3 +365,57 @@ test('Meilenstein schaltet die Erika 5 frei', async ({ page }) => {
   await page.locator('#setBtn').click();
   await expect(page.getByRole('radio', { name: 'Erika 5' })).toBeChecked();
 });
+
+test('Übungstage: Tage in Folge, Tagesziel und Kalender', async ({ page }) => {
+  const now = Date.now();
+  const old = (i: number, date: number, durationMs: number) => ({
+    id: `alt-${i}`,
+    date,
+    bookId: 'demo',
+    bookTitle: 'Demo',
+    section: i,
+    strict: true,
+    stats: { wpm: 20, raw: 22, accuracy: 0.9, errors: 9, consistency: 50, durationMs, total: 300 },
+  });
+  const backup = {
+    app: 'typenhebel',
+    schema: 2,
+    exported: '',
+    profile: { version: 1, sessions: 3, n: 0, ch: {}, bg: {}, cf: {}, cat: {} },
+    // vorgestern und gestern geübt, heute schon fast 15 Minuten
+    sessions: [old(0, now - 2 * 86_400_000, 600_000), old(1, now - 86_400_000, 300_000), old(2, now - 1000, 899_990)],
+    progress: [],
+  };
+  await page.locator('#profBtn').click();
+  await page.getByRole('tab', { name: 'Sichern' }).click();
+  await page
+    .locator('#profFile')
+    .setInputFiles({ name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.locator('#profMsg')).toHaveText('3 Abschnitte übernommen.');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lToday')).toContainText('14 / 15 Min');
+  await expect(page.locator('#lToday')).toContainText('3 Tage in Folge');
+
+  const text = await sectionText(page);
+  await page.keyboard.type(asTyped(text));
+  await expect(page.locator('.badge', { hasText: 'Tagesziel erreicht' })).toBeVisible();
+  await expect(page.locator('#resDay')).toHaveText('Heute 15 von 15 Minuten · 3 Tage in Folge');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#lToday')).toContainText('15 / 15 Min ✓');
+
+  await page.locator('#profBtn').click();
+  await page.getByRole('tab', { name: 'Verlauf' }).click();
+  await expect(page.locator('#calSummary')).toContainText('3 Tage in Folge.');
+  await expect(page.locator('#calSummary')).toContainText('erreicht an 1 Tag.');
+  await expect(page.locator('#calendar td.on')).toHaveCount(3);
+  await expect(page.locator('#calendar td.met')).toHaveCount(1);
+  await expect(page.locator('#calendar td.today')).toHaveClass(/met/);
+  await page.keyboard.press('Escape');
+
+  // Ohne Tagesziel bleiben nur die Tage in Folge
+  await page.locator('#setBtn').click();
+  await page.locator('#set-dailyGoal').getByRole('radio', { name: 'aus' }).check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lToday')).not.toContainText('Heute');
+  await expect(page.locator('#lToday')).toContainText('3 Tage in Folge');
+});
