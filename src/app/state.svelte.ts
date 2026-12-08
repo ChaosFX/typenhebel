@@ -11,11 +11,13 @@ import {
   emptyProfile,
   digestOf,
   mergeProfile,
+  newBests,
   series,
   Session,
   type Analysis,
   type Book,
   type CoverChoice,
+  type NewBest,
   type Profile,
   type SessionStats,
 } from '../core';
@@ -70,7 +72,8 @@ export interface Settings {
 /** Angaben für die Ergebniskarte, festgehalten beim Abschluss eines Abschnitts. */
 export interface ResultInfo {
   stats: SessionStats;
-  newBest: boolean;
+  /** Gebrochene Bestwerte (insgesamt oder in diesem Buch) */
+  bests: NewBest[];
   perfect: boolean;
   /** Buch · Kapitel · Abschnitt k von n */
   sub: string;
@@ -310,8 +313,6 @@ class AppState {
   finish(): void {
     const s = this.sess!;
     const st = s.stats();
-    const prevBest = this.sessions.reduce((m, x) => Math.max(m, x.stats.wpm), 0);
-    const first = this.sessions.length === 0;
     const now = Date.now();
     const book = this.book;
     const rec: SessionRecord = {
@@ -324,6 +325,7 @@ class AppState {
       stats: st,
       events: s.log,
     };
+    const bests = newBests(this.sessions, rec);
     // Die Kurzfassung geht nur in die Datenbank; im Speicher bleiben die Sessions schlank (wie bei loadState).
     this.sessions = [...this.sessions, rec];
     // Kopie: mergeProfile ändert das Objekt direkt, Svelte erkennt nur einen neuen Wert.
@@ -343,7 +345,7 @@ class AppState {
     const chapter = hasChapters(book) ? ` · ${book.chapters![chapterOf(book, this.secIdx)]!.title}` : '';
     this.result = {
       stats: st,
-      newBest: !first && st.wpm > prevBest,
+      bests,
       perfect: st.errors === 0,
       sub: `${book.title}${chapter} · Abschnitt ${k} von ${n}`,
       series: series(s.log),

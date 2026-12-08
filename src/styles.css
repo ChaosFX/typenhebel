@@ -612,6 +612,12 @@ kbd {
   border-radius: 12px;
   padding: 0.8rem 0.9rem;
 }
+.big div.best {
+  border-color: var(--accent);
+}
+.big div.best span {
+  color: var(--accent);
+}
 .big b {
   display: block;
   font-family: var(--serif);
@@ -625,6 +631,11 @@ kbd {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
+}
+.bests {
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin: -0.3rem 0 0.6rem;
 }
 .small {
   font-size: 0.82rem;
@@ -1325,6 +1336,14 @@ dialog.wide {
 .finger-table td.weak {
   color: var(--bad);
   font-weight: 600;
+}
+.bests-table b {
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+.bests-table .when {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 .finger-table tr.hand td {
   border-bottom: 0;
