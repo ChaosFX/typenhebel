@@ -73,6 +73,7 @@ export {
 export {
   analyzeRhythm,
   dailyTrend,
+  dayKey,
   rhythmAdvice,
   scanLog,
   type DayPoint,
@@ -134,3 +135,25 @@ export {
   type BestSession,
   type NewBest,
 } from './bests';
+export {
+  isUnlocked,
+  KIND_NAMES,
+  kindProgress,
+  milestoneState,
+  MILESTONES,
+  newMilestones,
+  remaining,
+  strokesOf,
+  unlockMilestone,
+  UNLOCKS,
+  WPM_MIN_ACCURACY,
+  type KindProgress,
+  type Milestone,
+  type MilestoneBook,
+  type MilestoneKind,
+  type MilestoneSession,
+  type MilestoneState,
+  type Reached,
+  type Unlock,
+  type UnlockId,
+} from './milestones';

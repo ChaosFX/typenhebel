@@ -212,7 +212,8 @@ export interface DayPoint {
   accuracy: number;
 }
 
-const dayKey = (t: number): string => {
+/** Kalendertag in Ortszeit, z. B. „2026-12-08“ */
+export const dayKey = (t: number): string => {
   const d = new Date(t);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };

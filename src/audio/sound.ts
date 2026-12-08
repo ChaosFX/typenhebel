@@ -33,6 +33,9 @@ export class Sound {
   private out: AudioNode | null = null;
   private synth: Record<SoundKind, AudioBuffer[]> | null = null;
   private machine: Loaded | null = null;
+  /** Maschine, die gerade geladen wird (oder zuletzt geladen werden sollte) */
+  private loading: string | null = null;
+  private pending: Promise<void> = Promise.resolve();
   private last: Partial<Record<SoundKind, number>> = {};
 
   private master: GainNode | null = null;
@@ -41,6 +44,8 @@ export class Sound {
     private readonly enabled: () => boolean,
     /** Lautstärke 0–100 */
     private readonly volume: () => number = () => 70,
+    /** Gewählte Schreibmaschine (Kennung in public/sounds/) */
+    private readonly machineId: () => string = () => DEFAULT_MACHINE,
     private readonly base = import.meta.env.BASE_URL,
   ) {}
 
@@ -62,7 +67,7 @@ export class Sound {
       err: raw.err.map(toBuffer),
       done: raw.done.map(toBuffer),
     };
-    void this.load(DEFAULT_MACHINE);
+    this.sync();
   }
 
   /**
@@ -111,6 +116,20 @@ export class Sound {
     return true;
   }
 
+  /** Gewählte Maschine laden, falls noch nicht geschehen. Bis dahin klingt die bisherige weiter. */
+  private sync(): void {
+    const id = this.machineId();
+    if (id === this.loading) return;
+    this.loading = id;
+    this.pending = this.load(id);
+  }
+
+  /** Erfüllt, sobald die gewählte Maschine geladen ist (oder das Laden gescheitert ist). */
+  ready(): Promise<void> {
+    if (this.synth) this.sync();
+    return this.pending;
+  }
+
   /** Aufnahmen einer Maschine laden; bei Fehlern bleibt es still beim synthetischen Klang. */
   private async load(id: string): Promise<void> {
     try {
@@ -121,7 +140,8 @@ export class Sound {
       if (!f.ok) throw new Error('HTTP ' + f.status);
       const decoder = new OfflineAudioContext({ length: 1, sampleRate: RATE, numberOfChannels: 1 });
       const buffer = await decoder.decodeAudioData(await f.arrayBuffer());
-      this.machine = { machine, buffer };
+      // Inzwischen eine andere Maschine gewählt: diese nicht mehr verwenden
+      if (this.loading === id) this.machine = { machine, buffer };
     } catch (e) {
       console.warn('Schreibmaschinenklang nicht verfügbar, synthetischer Klang wird verwendet.', e);
     }
@@ -129,7 +149,9 @@ export class Sound {
 
   /** Beim Fokus: Klänge vorbereiten und Aufnahmen laden, damit schon der erste Anschlag richtig klingt. */
   warmUp(): void {
-    if (this.enabled()) this.prepare();
+    if (!this.enabled()) return;
+    this.prepare();
+    this.sync();
   }
 
   /** Zufällige Variante, aber nie zweimal dieselbe hintereinander */
@@ -150,6 +172,7 @@ export class Sound {
     if (c.state !== 'running' && c.state !== 'closed') void c.resume().catch(() => {});
     const vary = kind === 'key' || kind === 'space' ? 0.85 + Math.random() * 0.15 : 1;
 
+    if (this.synth) this.sync();
     if (this.machine) {
       const { machine, buffer } = this.machine;
       const list = machine.sounds[kind === 'err' ? 'key' : kind];

@@ -637,6 +637,14 @@ kbd {
   color: var(--accent);
   margin: -0.3rem 0 0.6rem;
 }
+.milestone,
+.unlock {
+  font-size: 0.85rem;
+  margin: -0.3rem 0 0.6rem;
+}
+.milestone {
+  color: var(--accent);
+}
 .small {
   font-size: 0.82rem;
   color: var(--muted);
@@ -1339,11 +1347,37 @@ dialog.wide {
 }
 .bests-table b {
   font-weight: 600;
-  margin-right: 0.5rem;
+  margin-right: 0.1rem;
 }
-.bests-table .when {
+.bests-table .when,
+.miles-table .when {
   color: var(--muted);
   font-size: 0.75rem;
+}
+.bests-table .when,
+.miles-table .when {
+  margin-left: 0.4rem;
+}
+.miles-table td {
+  vertical-align: top;
+}
+.miles-table .unlock-hint {
+  display: block;
+  margin-left: 0;
+  color: var(--accent);
+}
+.miles-table .bar {
+  display: block;
+  height: 3px;
+  margin-top: 0.3rem;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.miles-table .bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
 }
 .finger-table tr.hand td {
   border-bottom: 0;
@@ -1470,6 +1504,21 @@ fieldset.set-row legend {
   border-color: var(--accent);
   color: var(--ink);
   font-weight: 600;
+}
+.seg label.locked {
+  cursor: not-allowed;
+}
+.seg label.locked span {
+  border-style: dashed;
+  color: var(--muted);
+}
+.set-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.set-note a {
+  color: inherit;
 }
 .seg input:focus-visible + span,
 .switch input:focus-visible + span {

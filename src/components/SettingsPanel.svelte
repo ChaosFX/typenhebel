@@ -1,6 +1,7 @@
 <script lang="ts">
   // Einstellungs-Panel unter der Werkzeugleiste (Phase 4): nicht modal, schließt mit Esc, Klick daneben oder dem Knopf.
-  import { app, TEXT_SCALE, type Settings } from '../app/state.svelte';
+  import { isUnlocked, unlockMilestone } from '../core';
+  import { app, TEXT_SCALE, type Machine, type Settings } from '../app/state.svelte';
 
   let { anchor }: { anchor: HTMLElement | undefined } = $props();
   let dlg: HTMLDialogElement;
@@ -67,6 +68,17 @@
 
   // Lautstärke hörbar machen, sobald der Regler losgelassen wird
   const preview = (): void => app.snd.play('key');
+
+  const erikaOpen = $derived(isUnlocked(app.milestones, 'erika'));
+  const MACHINES: [Machine, string][] = [
+    ['hermes', 'Hermes Precisa 305'],
+    ['erika', 'Erika 5'],
+  ];
+  /** Maschine wechseln und gleich anhören, sobald ihre Aufnahmen geladen sind */
+  function setMachine(m: Machine): void {
+    set('machine', m);
+    if (app.settings.sound) void app.snd.ready().then(preview);
+  }
 </script>
 
 <svelte:document onpointerdown={onPointerDown} />
@@ -117,6 +129,38 @@
       >
     </div>
   </div>
+  <fieldset class="set-row" id="set-machine">
+    <legend class="set-label">Maschine</legend>
+    <div>
+      <div class="seg">
+        {#each MACHINES as [value, label] (value)}
+          {@const locked = value === 'erika' && !erikaOpen}
+          <label class:locked
+            ><input
+              type="radio"
+              name="set-machine"
+              {value}
+              disabled={locked}
+              checked={app.machine === value}
+              onchange={() => setMachine(value)}
+            /><span>{label}</span></label
+          >
+        {/each}
+      </div>
+      {#if !erikaOpen}
+        <p class="set-note">Die Erika 5 kommt mit dem Meilenstein „{unlockMilestone('erika').title}“.</p>
+      {:else if app.machine === 'erika'}
+        <p class="set-note">
+          Aufnahme: Work With Sounds / Konrad Gutkowski,
+          <a href="https://commons.wikimedia.org/wiki/File:WWS_Typewriter.ogg" target="_blank" rel="noopener"
+            >Wikimedia Commons</a
+          >,
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>,
+          geschnitten und angeglichen.
+        </p>
+      {/if}
+    </div>
+  </fieldset>
   {#each groups as g (g.key)}
     <fieldset class="set-row" id={'set-' + g.key}>
       <legend class="set-label">{g.legend}</legend>

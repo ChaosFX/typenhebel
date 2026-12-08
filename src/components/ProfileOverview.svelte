@@ -4,6 +4,7 @@
   import { app } from '../app/state.svelte';
   import { f1, showCh } from '../ui/format';
   import Bests from './Bests.svelte';
+  import Milestones from './Milestones.svelte';
   import Progress from './Progress.svelte';
 
   let { a, goto }: { a: Analysis | null; goto: (tab: 'keys' | 'backup') => void } = $props();
@@ -44,6 +45,7 @@
     {recent.length === 1 ? 'Abschnitts' : 'Abschnitte'}.
   </p>
   <Bests />
+  <Milestones />
   <Progress />
   {#if tip}<div class="tip">{tip}</div>{/if}
   {#if top.length}
