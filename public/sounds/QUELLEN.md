@@ -20,5 +20,5 @@ zu je einer FLAC-Datei pro Maschine zusammengefügt (`npm run sounds`, siehe `sc
 - Lizenz: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) – Namensnennung erforderlich
 - Änderungen: einzelne Anschläge und die Glocke ausgeschnitten, ein- und ausgeblendet, in der Lautstärke angeglichen
 - Geprüft am 2026-11-15
-- Wird derzeit nicht verwendet (vorgesehen für eine spätere Auswahl der Schreibmaschine). Sobald sie in der App
-  wählbar ist, muss die Namensnennung auch dort erscheinen.
+- In der App wählbar, sobald der Meilenstein „50.000 Anschläge“ erreicht ist; die Namensnennung steht dann im
+  Einstellungs-Panel unter „Maschine“.

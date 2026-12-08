@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BEST_NAMES, formatBest, type BestMetric } from '../core';
+  import { BEST_NAMES, formatBest, UNLOCKS, type BestMetric, type UnlockId } from '../core';
   import { app, TRAINING_ID } from '../app/state.svelte';
   import { fmtTime } from '../ui/format';
   import Insights from './Insights.svelte';
@@ -13,6 +13,7 @@
     const out = r.perfect ? ['Fehlerfrei'] : [];
     if (r.bests.some((b) => b.scope === 'all')) out.push('Neuer Bestwert');
     else if (r.bests.length) out.push(`Bestwert ${inBook}`);
+    if (r.milestones.length) out.push('Meilenstein');
     return out;
   });
   /** Kennzahlen mit neuem Bestwert: Die Kachel wird hervorgehoben */
@@ -27,8 +28,20 @@
       .join(' · ') ?? '',
   );
 
+  const unlocks = $derived(r?.milestones.flatMap((x) => (x.unlock ? [UNLOCKS[x.unlock]] : [])) ?? []);
+  /** Freischaltung eingeschaltet (nur für diese Karte) */
+  let used = $state<UnlockId[]>([]);
+  function use(id: UnlockId): void {
+    app.useUnlock(id);
+    used = [...used, id];
+    next?.focus();
+  }
+
   $effect(() => {
-    if (r) next?.focus();
+    if (r) {
+      used = [];
+      next?.focus();
+    }
   });
 
   /** Nach dem Sichern verschwindet die Erinnerung von selbst (exportDue wird falsch). */
@@ -66,6 +79,21 @@
       {#if bestText}<p class="bests" id="resBests">
           {r.bests.length === 1 ? 'Bestwert' : 'Bestwerte'}: {bestText}
         </p>{/if}
+      {#if r.milestones.length}
+        <p class="milestone" id="resMilestones">
+          {r.milestones.length === 1 ? 'Meilenstein' : 'Meilensteine'}: {r.milestones.map((x) => x.title).join(' · ')}
+        </p>
+      {/if}
+      {#each unlocks as u (u.id)}
+        <p class="unlock" id={'resUnlock-' + u.id}>
+          Freigeschaltet: <b>{u.title}</b>, ab jetzt {u.where}.
+          {#if used.includes(u.id)}
+            Eingeschaltet.
+          {:else}
+            <button class="link" onclick={() => use(u.id)}>Gleich einschalten</button>
+          {/if}
+        </p>
+      {/each}
       <div class="small">
         {`Brutto ${Math.round(st.raw)} WPM · ${st.errors} Fehler · ${st.backspaces} Korrekturen · ` +
           `längste fehlerfreie Serie ${st.bestStreak} · ${Math.round(st.wpm * 5)} Zeichen/min`}

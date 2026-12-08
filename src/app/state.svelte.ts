@@ -10,14 +10,19 @@ import {
   chapterRange,
   emptyProfile,
   digestOf,
+  isUnlocked,
   mergeProfile,
+  milestoneState,
   newBests,
+  newMilestones,
   series,
   Session,
   type Analysis,
   type Book,
   type CoverChoice,
+  type Milestone,
   type NewBest,
+  type UnlockId,
   type Profile,
   type SessionStats,
 } from '../core';
@@ -67,13 +72,19 @@ export interface Settings {
   keyboard: 'training' | 'always' | 'off';
   /** Leerzeichen als leisen Punkt zeigen */
   spaces: boolean;
+  /** Gewählte Schreibmaschine; die Erika klingt erst nach ihrer Freischaltung (Meilenstein) */
+  machine: Machine;
 }
+
+export type Machine = 'hermes' | 'erika';
 
 /** Angaben für die Ergebniskarte, festgehalten beim Abschluss eines Abschnitts. */
 export interface ResultInfo {
   stats: SessionStats;
   /** Gebrochene Bestwerte (insgesamt oder in diesem Buch) */
   bests: NewBest[];
+  /** Neu erreichte Meilensteine */
+  milestones: Milestone[];
   perfect: boolean;
   /** Buch · Kapitel · Abschnitt k von n */
   sub: string;
@@ -116,6 +127,7 @@ function loadSettings(): Settings {
     caret: s.caret === 'underline' ? 'underline' : 'bar',
     keyboard: s.keyboard === 'always' || s.keyboard === 'off' ? s.keyboard : 'training',
     spaces: s.spaces !== false,
+    machine: s.machine === 'erika' ? 'erika' : 'hermes',
   };
 }
 
@@ -158,6 +170,7 @@ class AppState {
   readonly snd = new Sound(
     () => this.settings.sound,
     () => this.settings.volume,
+    () => this.machine,
   );
   /** Einstellungs-Panel offen */
   setOpen = $state(false);
@@ -167,6 +180,12 @@ class AppState {
   private started = false;
 
   allBooks = $derived<BookMeta[]>([DEMO_META, ...this.books]);
+  /** Meilensteine aus allen Abschnitten; Kapitel und Bücher nur aus der Bibliothek (ohne Demotext und Training) */
+  milestones = $derived(milestoneState(this.sessions, this.books));
+  /** Schreibmaschine, die wirklich klingt: Die Erika braucht ihre Freischaltung */
+  machine = $derived<Machine>(
+    this.settings.machine === 'erika' && isUnlocked(this.milestones, 'erika') ? 'erika' : 'hermes',
+  );
   exportDue = $derived(this.sessions.length - this.exportedAtSessions >= EXPORT_REMINDER);
   /** Position im Kapitel bzw. im Buch: [Nummer ab 1, Anzahl] */
   sectionPos = $derived.by((): [number, number] => {
@@ -177,6 +196,13 @@ class AppState {
   });
 
   // ---------- Speichern ----------
+  /** Eine Freischaltung gleich verwenden (aus der Ergebniskarte) */
+  useUnlock(id: UnlockId): void {
+    if (id === 'erika') this.settings.machine = 'erika';
+    this.saveSettings();
+    void this.snd.ready().then(() => this.snd.play('key'));
+  }
+
   saveSettings(): void {
     store.set('settings', $state.snapshot(this.settings));
   }
@@ -326,6 +352,7 @@ class AppState {
       events: s.log,
     };
     const bests = newBests(this.sessions, rec);
+    const before = this.milestones;
     // Die Kurzfassung geht nur in die Datenbank; im Speicher bleiben die Sessions schlank (wie bei loadState).
     this.sessions = [...this.sessions, rec];
     // Kopie: mergeProfile ändert das Objekt direkt, Svelte erkennt nur einen neuen Wert.
@@ -340,12 +367,14 @@ class AppState {
         section: (this.secIdx + 1) % book.sections.length,
         done: [...ds].sort((a, b) => a - b),
       });
+    const milestones = newMilestones(before, this.milestones);
     this.snd.play('done');
     const [k, n] = this.sectionPos;
     const chapter = hasChapters(book) ? ` · ${book.chapters![chapterOf(book, this.secIdx)]!.title}` : '';
     this.result = {
       stats: st,
       bests,
+      milestones,
       perfect: st.errors === 0,
       sub: `${book.title}${chapter} · Abschnitt ${k} von ${n}`,
       series: series(s.log),

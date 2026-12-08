@@ -56,7 +56,7 @@ export interface BestOptions {
 export const BEST_DEFAULTS: BestOptions = { minChars: 100, minPrior: 3 };
 
 /** Zählt der Abschnitt für Bestwerte? Alte Sessions ohne Zeichenzahl zählen mit. */
-export const eligible = (s: BestSession, o: BestOptions = BEST_DEFAULTS): boolean =>
+export const eligible = (s: { stats: { chars?: number } }, o: BestOptions = BEST_DEFAULTS): boolean =>
   s.stats.chars === undefined || s.stats.chars >= o.minChars;
 
 export function metricValue(s: BestSession, m: BestMetric): number | null {

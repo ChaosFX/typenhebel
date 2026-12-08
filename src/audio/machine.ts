@@ -19,7 +19,7 @@ export interface Machine {
   sounds: Record<SampleKind, Segment[]>;
 }
 
-/** Maschine, die die App verwendet. Weitere liegen schon bereit (Auswahl folgt später). */
+/** Maschine, die die App ohne eigene Wahl verwendet (die Erika wird per Meilenstein freigeschaltet) */
 export const DEFAULT_MACHINE = 'hermes';
 
 const isSegment = (x: unknown): x is Segment =>

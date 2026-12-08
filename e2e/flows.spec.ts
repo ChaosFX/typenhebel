@@ -309,3 +309,59 @@ test('Neuer Bestwert nach drei früheren Abschnitten, Bestwerte im Profil', asyn
   await expect(page.locator('#profBests tbody tr').first()).toContainText('WPM netto');
   await expect(page.locator('#profBests tbody tr').nth(1)).toContainText('100,0 %');
 });
+
+test('Meilenstein schaltet die Erika 5 frei', async ({ page }) => {
+  const backup = {
+    app: 'typenhebel',
+    schema: 2,
+    exported: '',
+    profile: { version: 1, sessions: 1, n: 0, ch: {}, bg: {}, cf: {}, cat: {} },
+    sessions: [
+      {
+        id: 'alt-0',
+        date: Date.now() - 86_400_000,
+        bookId: 'demo',
+        bookTitle: 'Demo',
+        section: 0,
+        strict: true,
+        stats: { wpm: 20, raw: 22, accuracy: 0.9, errors: 9, consistency: 50, durationMs: 60_000, total: 49_990 },
+      },
+    ],
+    progress: [],
+  };
+  await page.locator('#profBtn').click();
+  await page.getByRole('tab', { name: 'Sichern' }).click();
+  await page
+    .locator('#profFile')
+    .setInputFiles({ name: 'alt.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.locator('#profMsg')).toHaveText('1 Abschnitt übernommen.');
+  await page.getByRole('tab', { name: 'Überblick' }).click();
+  await expect(page.locator('#profMilestones')).toContainText('50.000 Anschläge');
+  await expect(page.locator('#profMilestones')).toContainText('schaltet Schreibmaschine Erika 5 frei');
+  await page.keyboard.press('Escape');
+
+  // Vorher gesperrt
+  await page.locator('#setBtn').click();
+  await expect(page.getByRole('radio', { name: 'Erika 5' })).toBeDisabled();
+  await expect(page.locator('#set-machine')).toContainText('Meilenstein „50.000 Anschläge“');
+  await page.keyboard.press('Escape');
+
+  const text = await sectionText(page);
+  await page.keyboard.type(asTyped(text));
+  await expect(page.locator('.badge', { hasText: 'Meilenstein' })).toBeVisible();
+  await expect(page.locator('#resMilestones')).toContainText('50.000 Anschläge');
+  await expect(page.locator('#resUnlock-erika')).toContainText('Freigeschaltet: Schreibmaschine Erika 5');
+  await page.locator('#resUnlock-erika').getByRole('button', { name: 'Gleich einschalten' }).click();
+  await expect(page.locator('#resUnlock-erika')).toContainText('Eingeschaltet.');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#resultVeil')).toBeHidden();
+
+  await page.locator('#setBtn').click();
+  await expect(page.getByRole('radio', { name: 'Erika 5' })).toBeChecked();
+  await expect(page.locator('#set-machine')).toContainText('CC BY 4.0');
+  // Die Wahl bleibt nach dem Neuladen
+  await page.keyboard.press('Escape');
+  await openApp(page, true);
+  await page.locator('#setBtn').click();
+  await expect(page.getByRole('radio', { name: 'Erika 5' })).toBeChecked();
+});
