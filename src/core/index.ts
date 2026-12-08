@@ -157,3 +157,20 @@ export {
   type Unlock,
   type UnlockId,
 } from './milestones';
+export {
+  addDays,
+  DAILY_GOALS,
+  DEFAULT_GOAL,
+  goalMet,
+  goalReachedNow,
+  isDailyGoal,
+  minutes,
+  monthGrid,
+  practiceDays,
+  recentMonths,
+  streakOf,
+  type CalendarSession,
+  type DailyGoal,
+  type PracticeDay,
+  type Streak,
+} from './calendar';

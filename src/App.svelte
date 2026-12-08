@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { chapterOf, chapterRange } from './core';
+  import { chapterOf, chapterRange, dayKey, goalMet, minutes } from './core';
   import { app, hasChapters, TEXT_SCALE, TRAINING_ID } from './app/state.svelte';
   import { Typing } from './app/typing.svelte';
   import CoverDialog from './components/CoverDialog.svelte';
@@ -23,7 +23,12 @@
     app.inp = inp;
     typing = new Typing({ text: textEl, inp, bar, streak, kb });
     const timer = setInterval(() => typing?.tick(), 400);
-    return () => clearInterval(timer);
+    // Tageswechsel für Tagesziel und Tage in Folge
+    const clock = setInterval(() => (app.today = dayKey(Date.now())), 60_000);
+    return () => {
+      clearInterval(timer);
+      clearInterval(clock);
+    };
   });
 
   // Neuer Abschnitt (jeder Neustart erzeugt eine neue Session) → Text aufbauen und Eingabe fokussieren
@@ -85,6 +90,14 @@
     app.saveSettings();
     app.focusInput();
   }
+  const goalDone = $derived(goalMet(app.todayMs, app.settings.dailyGoal));
+  const todayTitle = $derived(
+    (app.settings.dailyGoal > 0
+      ? goalDone
+        ? 'Tagesziel für heute erreicht.'
+        : `Tagesziel: ${app.settings.dailyGoal} Minuten am Tag. Es zählen abgeschlossene Abschnitte.`
+      : '') + (app.streak.current > 1 && !app.streak.today ? ' Heute noch nicht geübt.' : ''),
+  );
   const live = $derived(typing?.live ?? { wpm: '0', acc: '100 %', streak: '0', time: '0:00' });
 </script>
 
@@ -200,6 +213,15 @@
     <span>Genauigkeit<b id="lAcc">{live.acc}</b></span>
     <span>Serie<b id="lStreak" bind:this={streak}>{live.streak}</b></span>
     <span>Zeit<b id="lTime">{live.time}</b></span>
+    {#if ready && (app.settings.dailyGoal > 0 || app.streak.current > 1)}
+      <span class="today" id="lToday" title={todayTitle}>
+        {#if app.settings.dailyGoal > 0}<span
+            >Heute<b class:met={goalDone}>{minutes(app.todayMs)} / {app.settings.dailyGoal} Min{goalDone ? ' ✓' : ''}</b
+            ></span
+          >{/if}
+        {#if app.streak.current > 1}<span class="streak-days"><b>{app.streak.current}</b> Tage in Folge</span>{/if}
+      </span>
+    {/if}
   </div>
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (Klick holt nur den Fokus zurück) -->

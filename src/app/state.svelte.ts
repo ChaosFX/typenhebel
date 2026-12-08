@@ -5,6 +5,13 @@ import {
   analyzeRhythm,
   buildTraining,
   DEFAULT_TARGETS,
+  DEFAULT_GOAL,
+  dayKey,
+  goalReachedNow,
+  isDailyGoal,
+  practiceDays,
+  streakOf,
+  type DailyGoal,
   trainingTargets,
   chapterOf,
   chapterRange,
@@ -74,6 +81,8 @@ export interface Settings {
   spaces: boolean;
   /** Gewählte Schreibmaschine; die Erika klingt erst nach ihrer Freischaltung (Meilenstein) */
   machine: Machine;
+  /** Tagesziel in Minuten, 0 = keins */
+  dailyGoal: DailyGoal;
 }
 
 export type Machine = 'hermes' | 'erika';
@@ -85,6 +94,8 @@ export interface ResultInfo {
   bests: NewBest[];
   /** Neu erreichte Meilensteine */
   milestones: Milestone[];
+  /** Mit diesem Abschnitt das Tagesziel erreicht */
+  goal: boolean;
   perfect: boolean;
   /** Buch · Kapitel · Abschnitt k von n */
   sub: string;
@@ -128,6 +139,7 @@ function loadSettings(): Settings {
     keyboard: s.keyboard === 'always' || s.keyboard === 'off' ? s.keyboard : 'training',
     spaces: s.spaces !== false,
     machine: s.machine === 'erika' ? 'erika' : 'hermes',
+    dailyGoal: isDailyGoal(s.dailyGoal) ? s.dailyGoal : DEFAULT_GOAL,
   };
 }
 
@@ -186,6 +198,12 @@ class AppState {
   machine = $derived<Machine>(
     this.settings.machine === 'erika' && isUnlocked(this.milestones, 'erika') ? 'erika' : 'hermes',
   );
+  /** Heutiger Tag (Ortszeit); die Oberfläche frischt ihn auf, damit der Tageswechsel ankommt */
+  today = $state(dayKey(Date.now()));
+  /** Übungszeit und Abschnitte je Tag */
+  days = $derived(practiceDays(this.sessions));
+  streak = $derived(streakOf(this.days, this.today));
+  todayMs = $derived(this.days.get(this.today)?.ms ?? 0);
   exportDue = $derived(this.sessions.length - this.exportedAtSessions >= EXPORT_REMINDER);
   /** Position im Kapitel bzw. im Buch: [Nummer ab 1, Anzahl] */
   sectionPos = $derived.by((): [number, number] => {
@@ -352,6 +370,8 @@ class AppState {
       events: s.log,
     };
     const bests = newBests(this.sessions, rec);
+    this.today = dayKey(now);
+    const goal = goalReachedNow(this.sessions, rec, this.settings.dailyGoal);
     const before = this.milestones;
     // Die Kurzfassung geht nur in die Datenbank; im Speicher bleiben die Sessions schlank (wie bei loadState).
     this.sessions = [...this.sessions, rec];
@@ -375,6 +395,7 @@ class AppState {
       stats: st,
       bests,
       milestones,
+      goal,
       perfect: st.errors === 0,
       sub: `${book.title}${chapter} · Abschnitt ${k} von ${n}`,
       series: series(s.log),
